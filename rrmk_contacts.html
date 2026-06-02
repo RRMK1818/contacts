@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>РРМК — База контактов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Raleway:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --card: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #e8360c;
+    --accent2: #ff6b35;
+    --gold: #c9a84c;
+    --text: #e8e4dc;
+    --muted: #888;
+    --green: #4caf7d;
+    --blue: #4a9eff;
+    --yellow: #f0c040;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Raleway", sans-serif; min-height: 100vh; overflow-x: hidden;
+  }
+  #login-screen {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+  }
+  #login-screen::before {
+    content: ""; position: fixed; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 10%, rgba(232,54,12,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .login-box { width: 100%; max-width: 420px; padding: 20px; }
+  .login-logo { text-align: center; margin-bottom: 36px; }
+  .login-logo .skull { font-size: 52px; line-height: 1; }
+  .login-logo h1 {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 48px; letter-spacing: 6px; color: var(--accent);
+    text-shadow: 0 0 30px rgba(232,54,12,0.5);
+  }
+  .login-logo p { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .login-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .login-card h2 {
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 22px; letter-spacing: 3px; color: var(--muted);
+    margin-bottom: 24px; text-align: center;
+  }
+  .roles-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .role-btn {
+    padding: 14px 8px; border: 1px solid var(--border);
+    background: var(--card); border-radius: 3px;
+    cursor: pointer; text-align: center; transition: all .2s; color: var(--text);
+  }
+  .role-btn:hover { border-color: var(--accent); background: rgba(232,54,12,0.08); }
+  .role-btn.selected { border-color: var(--accent); background: rgba(232,54,12,0.15); }
+  .role-btn .role-icon { font-size: 22px; display: block; margin-bottom: 6px; }
+  .role-btn .role-name { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .role-btn .role-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .pwd-row { margin-bottom: 16px; }
+  .pwd-row label { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .pwd-row input {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 3px; padding: 12px 14px; color: var(--text);
+    font-family: "Raleway", sans-serif; font-size: 14px; outline: none; transition: border .2s;
+  }
+  .pwd-row input:focus { border-color: var(--accent); }
+  .login-btn {
+    width: 100%; padding: 14px; background: var(--accent); border: none;
+    font-family: "Bebas Neue", sans-serif; font-size: 18px; letter-spacing: 3px;
+    color: white; border-radius: 3px; cursor: pointer; transition: background .2s;
+  }
+  .login-btn:hover { background: var(--accent2); }
+  .login-error { color: var(--accent); font-size: 12px; text-align: center; margin-top: 10px; min-height: 16px; }
+  #app { display: none; min-height: 100vh; }
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50; padding: 0 24px;
+  }
+  .header-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; gap: 16px; height: 60px;
+  }
+  .header-logo { font-family: "Bebas Neue", sans-serif; font-size: 26px; letter-spacing: 4px; color: var(--accent); flex-shrink: 0; }
+  .header-logo span { color: var(--muted); font-size: 13px; letter-spacing: 2px; margin-left: 8px; }
+  .search-wrap { flex: 1; max-width: 500px; position: relative; }
+  .search-wrap input {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    border-radius: 3px; padding: 9px 14px 9px 36px;
+    color: var(--text); font-family: "Raleway", sans-serif; font-size: 14px; outline: none; transition: border .2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; }
+  .role-badge { padding: 6px 14px; border-radius: 2px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; flex-shrink: 0; }
+  .badge-strem { background: rgba(136,136,136,.15); color: var(--muted); border: 1px solid var(--border); }
+  .badge-kand { background: rgba(74,158,255,.12); color: var(--blue); border: 1px solid rgba(74,158,255,.3); }
+  .badge-member { background: rgba(76,175,125,.12); color: var(--green); border: 1px solid rgba(76,175,125,.3); }
+  .logout-btn {
+    background: none; border: 1px solid var(--border); border-radius: 2px;
+    padding: 7px 12px; color: var(--muted); font-size: 12px; cursor: pointer; transition: all .2s; flex-shrink: 0;
+  }
+  .logout-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filters-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; }
+  .filters-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px; padding: 10px 0; flex-wrap: wrap;
+  }
+  .filter-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; flex-shrink: 0; }
+  .filter-chip {
+    padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    cursor: pointer; transition: all .2s; border: 1px solid var(--border); background: transparent; color: var(--muted);
+  }
+  .filter-chip:hover, .filter-chip.active { border-color: var(--accent); background: rgba(232,54,12,0.1); color: var(--text); }
+  .count-badge { margin-left: auto; font-size: 12px; color: var(--muted); }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .contacts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .contact-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden; transition: border-color .2s, transform .15s, box-shadow .2s;
+  }
+  .contact-card:hover { border-color: rgba(232,54,12,0.4); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .card-header { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 3px; background: var(--surface);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .card-name-wrap { flex: 1; min-width: 0; }
+  .card-name { font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .card-status-line { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .card-chapter { font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+  .dot-officer { background: var(--gold); }
+  .dot-member { background: var(--green); }
+  .dot-kand { background: var(--blue); }
+  .dot-strem { background: var(--muted); }
+  .card-body { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .info-row { display: flex; align-items: flex-start; gap: 10px; }
+  .info-icon { width: 16px; text-align: center; color: var(--muted); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+  .info-content { flex: 1; min-width: 0; }
+  .info-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .info-value { font-size: 13px; line-height: 1.4; word-break: break-word; }
+  .info-value a { color: var(--blue); text-decoration: none; }
+  .info-value a:hover { text-decoration: underline; }
+  .locked-row { display: flex; align-items: center; gap: 10px; opacity: 0.35; }
+  .locked-row .info-value { font-style: italic; color: var(--muted); font-size: 12px; }
+  .no-results { grid-column: 1/-1; text-align: center; padding: 80px 20px; color: var(--muted); }
+  .no-results .nr-icon { font-size: 48px; margin-bottom: 16px; }
+  .no-results p { font-size: 14px; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="skull">🏍</div>
+      <h1>РРМК</h1>
+      <p>База контактов мотоклуба</p>
+    </div>
+    <div class="login-card">
+      <h2>Выберите роль</h2>
+      <div class="roles-grid">
+        <div class="role-btn" data-role="strem" onclick="selectRole(this)">
+          <span class="role-icon">🔰</span>
+          <div class="role-name">Стрем.</div>
+          <div class="role-sub">Минимум</div>
+        </div>
+        <div class="role-btn" data-role="kand" onclick="selectRole(this)">
+          <span class="role-icon">⭐</span>
+          <div class="role-name">Кандидат</div>
+          <div class="role-sub">Средний</div>
+        </div>
+        <div class="role-btn" data-role="member" onclick="selectRole(this)">
+          <span class="role-icon">🏆</span>
+          <div class="role-name">Мембер</div>
+          <div class="role-sub">Полный</div>
+        </div>
+      </div>
+      <div class="pwd-row">
+        <label>Пароль</label>
+        <input type="password" id="pwd-input" placeholder="Введите пароль" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="login-btn" onclick="doLogin()">ВОЙТИ</button>
+      <div class="login-error" id="login-error"></div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <div class="header-logo">РРМК<span>Контакты</span></div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Поиск по фамилии или имени…" oninput="renderContacts()">
+      </div>
+      <div class="role-badge" id="role-badge"></div>
+      <button class="logout-btn" onclick="logout()">Выйти</button>
+    </div>
+  </header>
+  <div class="filters-bar">
+    <div class="filters-inner">
+      <span class="filter-label">Отделение:</span>
+      <button class="filter-chip active" data-chapter="all" onclick="setChapter(this)">Все</button>
+      <button class="filter-chip" data-chapter="Россия" onclick="setChapter(this)">Россия</button>
+      <button class="filter-chip" data-chapter="Истра" onclick="setChapter(this)">Истра</button>
+      <button class="filter-chip" data-chapter="Красногорск" onclick="setChapter(this)">Красногорск</button>
+      <button class="filter-chip" data-chapter="Снегири" onclick="setChapter(this)">Снегири</button>
+      <button class="filter-chip" data-chapter="Москва" onclick="setChapter(this)">Москва</button>
+      <button class="filter-chip" data-chapter="Зеленоград" onclick="setChapter(this)">Зеленоград</button>
+      <button class="filter-chip" data-chapter="Рождествено" onclick="setChapter(this)">Рождествено</button>
+      <button class="filter-chip" data-chapter="Лесные Поляны" onclick="setChapter(this)">Лесные Поляны</button>
+      <span class="count-badge" id="count-badge"></span>
+    </div>
+  </div>
+  <main>
+    <div class="contacts-grid" id="contacts-grid"></div>
+  </main>
+</div>
+
+<script>
+const PASSWORDS = { strem: "01818", kand: "00018", member: "31415" };
+const ROLE_NAMES = { strem: "Стремящийся", kand: "Кандидат", member: "Мембер" };
+
+const CONTACTS = [
+  {
+    "fio": "Иванов Сергей Евгеньевич",
+    "status": "Офицер, Президент  Мотоклуба РРМК",
+    "phone": "+7 (916) 694 9249",
+    "address": "Прописан г. Истра, ул. Ленина, д 25 кв 43 Проживаю г. Истра, ул. Ленина, д 9А кв 73",
+    "dob": "31 августа 1975г.",
+    "relative_phone": "+7 (916) 619 0271 Жена Катя",
+    "vk": "https://vk.com/efes_e",
+    "blood": "I+",
+    "territory": "Россия/Истра",
+    "chapter": "Россия"
+  },
+  {
+    "fio": "Клементьев Павел Вячеславович",
+    "status": "Офицер, Вице-президент Мотоклуба РРМК",
+    "phone": "+7 (916) 302 23 39",
+    "address": "паспорт 4612 816946",
+    "dob": "31 октября 1977 г.",
+    "relative_phone": "8(926)1822343- пока жена; 8(926)1822187-мама                               Алексей Юрьевич Краснопёров — Работодатель",
+    "vk": "https://vk.com/id473964396",
+    "blood": "I+",
+    "territory": "Россия/Истра",
+    "chapter": "Россия"
+  },
+  {
+    "fio": "Комов Иван Иванович",
+    "status": "Офицер, Вице-президент Мотоклуба РРМК",
+    "phone": "+ 7 (926) 383 54 50",
+    "address": "Прописан: пос. Снегири, ул. Мира, д. 12 кв. 67 Проживаю: с. Рождествено, Сиреневый б-р, д.6, кв.47",
+    "dob": "28 ноября 1987 г.",
+    "relative_phone": "+ 7 (926) 282 97 95 Брат Комов Алексей Иванович",
+    "vk": "https://vk.com/id7015455",
+    "blood": "II +",
+    "territory": "Россия/Снегири",
+    "chapter": "Россия"
+  },
+  {
+    "fio": "Палагин Павел Викторович",
+    "status": "Офицер, Казначей Клуба",
+    "phone": "+7 (903) 228 9489",
+    "address": "",
+    "dob": "08 сентября 1971 г.",
+    "relative_phone": "+7 (905) 760 9728 Жена Аня",
+    "vk": "https://vk.com/playgan",
+    "blood": "",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Жицкий Дмитрий Сергеевич",
+    "status": "Офицер, Глава Отделения.",
+    "phone": "+7 (916) 887 55 58",
+    "address": "проживаю Истринский район, к/п Заречный, д.5В",
+    "dob": "14 мая 1986г.",
+    "relative_phone": "Отец Жицкий Сергей Иванович        +7 (916) 166 19 20",
+    "vk": "https://vk.com/id3563060",
+    "blood": "",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Перов Игорь Владимирович",
+    "status": "Member",
+    "phone": "+7 (926) 982 8777",
+    "address": "г. Истра, ул. Босова, д.8 кв.41",
+    "dob": "14 января 1983 г.",
+    "relative_phone": "+7 (929) 961 7819 сестра Елена",
+    "vk": "https://vk.com/id161563176",
+    "blood": "I+",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Ганин Алексей Валентинович",
+    "status": "Member",
+    "phone": "+7 (926) 580 3509",
+    "address": "Истра 9-ой гвардейской дивизии 62-В-39",
+    "dob": "08 мая 1975г.",
+    "relative_phone": "+7 (963) 671 1442 Жена Катя",
+    "vk": "https://vk.com/id141188786",
+    "blood": "В(III)Rh+",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Заикин Александр Викторович",
+    "status": "Офицер, Зам. Главы Отделения.",
+    "phone": "+7 (926) 388 56 17",
+    "address": "Прож.: г.Истра, ул.Босова, д.2, кв.33",
+    "dob": "25 декабря 1981 г.",
+    "relative_phone": "Брат Сергей Тел.: 8 (926) 179-67-47",
+    "vk": "https://vk.com/id8865920",
+    "blood": "O (I) Rh+",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Овчинников Алексей Алексеевич",
+    "status": "Офицер, Сержант по безопасности",
+    "phone": "+7 (916) 950 25 25",
+    "address": "Истринский р-н, пос. Троицкий, Центральная, 29",
+    "dob": "28 января 1983г.",
+    "relative_phone": "Жена Овчинникова Екатерина +79060988531",
+    "vk": "https://vk.com/id4606937",
+    "blood": "",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Сапронов Дмитрий Викторович",
+    "status": "Офицер, Секретарь отделения",
+    "phone": "+7 (965) 447 39 77",
+    "address": "г. Истра, ул. Адасько, д.11, кв.87",
+    "dob": "12 марта 1981г.",
+    "relative_phone": "Жена Сапронова Светлана Анатольевна +7 968 878 42 93",
+    "vk": "https://vk.com/id359399428",
+    "blood": "III+",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Винокуров Андрей Евгеньевич",
+    "status": "Member",
+    "phone": "+ 7 (926) 936 50 06",
+    "address": "ГО Истра, д. Никулино, дом 20",
+    "dob": "08 декабря 1980г.",
+    "relative_phone": "Жена Наталья Валерьевна + 7 (966) 366 88 73",
+    "vk": "https://vk.com/id42504968",
+    "blood": "I-",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Фатов Сергей Геннадьевич",
+    "status": "Кандидат, и.о. Дорожный капитан",
+    "phone": "+7 (903) 568 16 61",
+    "address": "Истра 25-лет октября д. 30",
+    "dob": "05 января 1983г.",
+    "relative_phone": "+7 (903) 667 74 79 Елена (жена)",
+    "vk": "https://vk.com/id491856755",
+    "blood": "II +",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Ежов Николай",
+    "status": "Стремящийся",
+    "phone": "+7 (929) 642 04 58",
+    "address": "МО, г.о. Истра, Дер.Павловское 20-12",
+    "dob": "22 июня 1986 г.",
+    "relative_phone": "+7 (929) 642 04 57 Бывшая жена",
+    "vk": "https://vk.com/id1154058",
+    "blood": "II + (вроде бы)",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Иванов Дмитрий Александрович",
+    "status": "Стремящийся",
+    "phone": "-7 (909) 655 77 78",
+    "address": "ГО Истра, СНТ Песчанка-2, д.25",
+    "dob": "24 мая 1995 г.",
+    "relative_phone": "отец Иванов Александр +7 916 610 48 97",
+    "vk": "https://vk.com/id20678768",
+    "blood": "II +",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Матрунич Сергей Николаевич",
+    "status": "Стремящийся",
+    "phone": "+7 (982) 202 3083",
+    "address": "Проживаю и прописан по адресу М.О поселок Глебовский ул. Микрорайон дом 96 кв 113",
+    "dob": "1973-12-31 00:00:00",
+    "relative_phone": "+79163586067 Татьяна Геннадьевна (жена)",
+    "vk": "https://vk.com/id439456658",
+    "blood": "",
+    "territory": "Истра",
+    "chapter": "Истра"
+  },
+  {
+    "fio": "Мишуков  Сергей Игоревич",
+    "status": "Офицер, Глава Отделения",
+    "phone": "+7 (925) 036-09-85",
+    "address": "Московская область, г. Красногорск,                                                    ул. Братьев Горожанкиных, д.20, кв.79",
+    "dob": "02 сентября 1983 г.",
+    "relative_phone": "+7 (926) 195-20-51   Екатерина (Супруга)",
+    "vk": "https://vk.com/dedserega",
+    "blood": "A(ll), RH(+)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Савинов Евгений Александрович",
+    "status": "Офицер, Заместитель Главы Отделения",
+    "phone": "+7 (926) 736-70-20",
+    "address": "Московская область, г. Красногорск,                                               ул. Лесная, д. 9",
+    "dob": "1991-08-11 00:00:00",
+    "relative_phone": "+7 (927) 721-02-87  Наталья Валентиновна (Мама)",
+    "vk": "https://vk.com/johnny_reckless",
+    "blood": "АВ (IV), RH(+)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Титов  Сергей Владимирович",
+    "status": "Офицер, Дорожный капитан Отделения",
+    "phone": "+7 (909) 961-06-13",
+    "address": "Московская область, Красногорский район, рп. Нахабино, ул. Красноармейская, д.52а, кв.48",
+    "dob": "30 апреля 1982 г.",
+    "relative_phone": "+7 (977) 350-40-14 Тамара Николаевна (Мама)",
+    "vk": "https://vk.com/serjikt82",
+    "blood": "A(ll), RH(-)",
+    "territory": "Красногорск/Нахабино",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Ефремов  Александр Михайлович",
+    "status": "Офицер, Казначей Отделения",
+    "phone": "+7 (926) 896-30-09",
+    "address": "Московская область, г. Дедовск,                                                          ул. Красный октябрь, д.11, кв.22",
+    "dob": "25 июля 1992 г.",
+    "relative_phone": "+7 (916) 526-13-73  Ирина Александровна (Мама)",
+    "vk": "https://vk.com/id134710589",
+    "blood": "О(I), RH(+)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Виноградов                       Владимир Юрьевич",
+    "status": "Офицер, ИО секретаря Отделения",
+    "phone": "+7 (926) 074-38-39",
+    "address": "Московская область, г. Красногорск,                                        Бульвар Космонавтов, д.5, кв.505",
+    "dob": "1973-11-19 00:00:00",
+    "relative_phone": "+7 (926) 388-43-77  Ирина Юрьевна (Супруга)",
+    "vk": "https://vk.com/id40971455",
+    "blood": "АВ (IV), RH(+)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Беляев  Никита Сергеевич",
+    "status": "Member",
+    "phone": "+7 (905) 728-15-68",
+    "address": "",
+    "dob": "30 октября 1983 г.",
+    "relative_phone": "",
+    "vk": "https://vk.com/nick_belyaev",
+    "blood": "",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Молчанов  Владимир Михайлович",
+    "status": "Member",
+    "phone": "+7(919)100-30-90",
+    "address": "Московская область,  г. Красногорск,                                                 2-ой Комсомольский пер., д. 2/18",
+    "dob": "02 августа 1982 г.",
+    "relative_phone": "+7 (903) 002-60-58  (Мама)",
+    "vk": "https://vk.com/id67477811",
+    "blood": "A(lll), RH(+)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Горохов  Николай Евгеньевич",
+    "status": "Member",
+    "phone": "+ 7 (926) 332-34-94",
+    "address": "Московская область, г. Красногорск,                                        Бульвар Космонавтов, д.11, кв.631",
+    "dob": "04 июля 1987 г.",
+    "relative_phone": "+7 (903) 117-87-52 Максим Коломийцев",
+    "vk": "https://vk.com/id3449949",
+    "blood": "",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Кузьмичёв  Роман Васильевич",
+    "status": "Member",
+    "phone": "+7 (965) 217-72-00  +7 (977) 302-88-78",
+    "address": "Москва, ул. Барышиха, 46, кв4",
+    "dob": "14 ноября 1989 г.",
+    "relative_phone": "+7 (929) 607-19-47 мать Наталия  +7 (916) 458-16-51 друг Павел",
+    "vk": "https://vk.com/id54955054",
+    "blood": "II+",
+    "territory": "Москва (Митино)",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Прохоров  Алексей Германович",
+    "status": "Кандидат",
+    "phone": "+7 (926) 352-61-48",
+    "address": "Московская область, г. Красногорск,                                                 ул. Кирова, д.30, кв.93",
+    "dob": "03 сентября 1989 г.",
+    "relative_phone": "+7 (985) 113-06-41 Надежда (Супруга)",
+    "vk": "https://vk.com/proxor666",
+    "blood": "A(ll), RH(-)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Дельников  Артём Леонидович",
+    "status": "Стремящийся",
+    "phone": "+7 (926) 641-69-99",
+    "address": "г Москва,  ул. Штурвальная д 5 стр 1 кв 77",
+    "dob": "17 января 1997 г.",
+    "relative_phone": "+7 (909) 691-51-80 Даниил",
+    "vk": "https://vk.com/tema_277",
+    "blood": "",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Пухов  Виктор Дмитриевич",
+    "status": "Стремящийся",
+    "phone": "+7 (964) 720-86-36",
+    "address": "МО, ГО Красногорск, село Ильинское,  ул. Набережная, д. 30Д",
+    "dob": "2000-07-25 00:00:00",
+    "relative_phone": "+7 (964) 720-24-40 Пухов Дмитрий Михайлович (Отец) +7 (926) 608-00-28 Жидких Наталия Александровна (Мама)",
+    "vk": "https://vk.com/pushnina0",
+    "blood": "A (ll), RH (+)",
+    "territory": "Красногорск",
+    "chapter": "Красногорск"
+  },
+  {
+    "fio": "Яблонский Иван Александрович",
+    "status": "Офицер, глава   отделения",
+    "phone": "+7 (929) 6101462",
+    "address": "",
+    "dob": "05 января 1990 г.",
+    "relative_phone": "Мама Татьяна Александровна Яблонская  +7 (929) 657 2914",
+    "vk": "https://vk.com/baeringdeath",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Балаков Алексей Васильевич",
+    "status": "Офицер, зам. главы отделения",
+    "phone": "+7 (929) 614 1969",
+    "address": "",
+    "dob": "22 сентября 1977г.",
+    "relative_phone": "+7 (929) 632 2471 Брат Коля",
+    "vk": "https://vk.com/id165661206",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Сергеев Алексей Игоревич",
+    "status": "Офицер, казначей",
+    "phone": "+7 (906) 748 9925,                      +7 (925) 027 2063",
+    "address": "",
+    "dob": "23 сентября 1989 г.",
+    "relative_phone": "",
+    "vk": "https://vk.com/id74677990",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Савинов Илья",
+    "status": "Member",
+    "phone": "+7 (926) 693 7470",
+    "address": "",
+    "dob": "29 августа 1969 г.",
+    "relative_phone": "+7 (926) 622 56 23 Жена Анна",
+    "vk": "https://vk.com/id163218749",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Большаков Евгений",
+    "status": "Member",
+    "phone": "+7 (929)910 5749",
+    "address": "",
+    "dob": "03 августа 1990 г.",
+    "relative_phone": "+7 (903) 717 1978 Надежда Николаевна",
+    "vk": "https://vk.com/id149040994",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Шишпар Сергей Сергеевич",
+    "status": "Member",
+    "phone": "+7 (903) 176 7146",
+    "address": "",
+    "dob": "10  марта 1981 г.",
+    "relative_phone": "+7 (916) 129 4746 жена Екатерина",
+    "vk": "https://vk.com/id277856441",
+    "blood": "I+",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Абрашкин Олег",
+    "status": "Member",
+    "phone": "+7 (903) 194 4655",
+    "address": "",
+    "dob": "",
+    "relative_phone": "",
+    "vk": "https://vk.com/id350200094",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Лапин Александр Викторович",
+    "status": "Member",
+    "phone": "+7 (925) 420 8374",
+    "address": "Прописан: пос. Снегири, ул. Школьная, д. 8 кв. 8, Живет: Дедовск, Керамика",
+    "dob": "02 августа 1989 г.",
+    "relative_phone": "",
+    "vk": "https://vk.com/id185002401",
+    "blood": "Не знаю",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Громов Сергей Владимирович",
+    "status": "Офицер, секретарь отделения.",
+    "phone": "+ 7 (963) 692 77 50",
+    "address": "Пос. Снегири, ул. Мира д.12,  кв.32 Живет: Нахабино Красноармейская 49А кв.334",
+    "dob": "24 ноября 1996 г.",
+    "relative_phone": "89151081721 отец Громов Владимир Михайлович",
+    "vk": "https://vk.com/id137009885",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Тучин Сергей Александрович",
+    "status": "Кандидат",
+    "phone": "89398887171",
+    "address": "Истринский район деревня Ленина дом 92 корп 1",
+    "dob": "12 марта 1987г.",
+    "relative_phone": "Отец Александр Владимирович 89099091855",
+    "vk": "https://vk.com/id97574256",
+    "blood": "",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Хомяков Юрий Юрьевич",
+    "status": "Стремящийся",
+    "phone": "89035812726",
+    "address": "МО, г. Истра, с. Рождествено, ул. Б-р Сиреневый, д. 3, кв. 26",
+    "dob": "03 мая 1972 г.",
+    "relative_phone": "89031645667",
+    "vk": "https://vk.com/id315759578",
+    "blood": "O (I) Rh \"+\"",
+    "territory": "Снегири",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Филиппов Марк Игоревич",
+    "status": "Member",
+    "phone": "+7 (929) 911-00-95",
+    "address": "Истра ул. Морозова д1 кВ 53. Факт: Снегири ул Школьная д12 кВ 28",
+    "dob": "15 сентября 1989г.",
+    "relative_phone": "+7 (929) 911-31-60 Вероника сестра",
+    "vk": "https://vk.com/id11244542",
+    "blood": "I+",
+    "territory": "Москва",
+    "chapter": "Снегири"
+  },
+  {
+    "fio": "Орлов Олег Андреевич",
+    "status": "Офицер, Глава Отделения.",
+    "phone": "+7 (985) 260-85-87",
+    "address": "г. Москва, ул. Ак. Анохина, д.12, корп.3 кв 210",
+    "dob": "18 декабря 1980г.",
+    "relative_phone": "+7 (910) 446-06-84 Жена Оксана",
+    "vk": "https://vk.com/id26417314",
+    "blood": "кровь II+, возможно/не помнит",
+    "territory": "Москва",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Сяглов Андрей Владимирович",
+    "status": "Офицер, Зам. Главы Отделения",
+    "phone": "+7 (903) 270-00-90",
+    "address": "г. Москва, Мерзляковский, д.5",
+    "dob": "17 февраля 1968г.",
+    "relative_phone": "+7 (916) 682-79-95 Брат Алексей",
+    "vk": "https://vk.com/andr_art",
+    "blood": "Не помнит",
+    "territory": "Москва",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Буданов Анатолий Андреевич",
+    "status": "Member",
+    "phone": "+7 (926) 482-10-29",
+    "address": "",
+    "dob": "04 февраля 1981 г.",
+    "relative_phone": "+7 (926) 231-96-33 Дмитрий Буданов (брат)",
+    "vk": "https://vk.com/id265689707",
+    "blood": "",
+    "territory": "Москва",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Филиппов Федор Геннадьевич",
+    "status": "Офицер, дорожный капитан",
+    "phone": "+7 (916) 128-96-17",
+    "address": "г. Химки, д. 4А, корп.1, кв.168",
+    "dob": "16 июня 1981г.",
+    "relative_phone": "+7 (916) 146-33-69 Сестра Марина",
+    "vk": "https://vk.com/fedun0793bk77",
+    "blood": "",
+    "territory": "Москва",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Кирин Максим Александрович",
+    "status": "Офицер, Секретарь Отделения",
+    "phone": "+7 (919) 998-05-90",
+    "address": "Красногорск, п. Отрадное ул Пятницкая 16 кв. 320.",
+    "dob": "21 марта 1982г.",
+    "relative_phone": "Жена Оксана +7 (919) 998-05-86",
+    "vk": "https://vk.com/id326852456",
+    "blood": "II+",
+    "territory": "Москва/Красногорск",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Буданов Дмитрий Андреевич",
+    "status": "Кандидат, и.о. сержанта беопастности.",
+    "phone": "+7 (926) 231-96-33",
+    "address": "Снегири, ул. Майская, д. 39",
+    "dob": "27 июня 1977",
+    "relative_phone": "Брат, Анатолий Буданов +7 (926) 482-10-29",
+    "vk": "https://vk.com/id673384663",
+    "blood": "",
+    "territory": "Москва/Снегири",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Кретов Николай Анатольевич",
+    "status": "Офицер, казначей отделения",
+    "phone": "+7 (926) 700-42-30",
+    "address": "Москва, 1-ый Новоподмосковный пер, дом 4, кв. 58",
+    "dob": "23 мая 1980г.",
+    "relative_phone": "+ 7 (903) 210 00 50 (брат Андрей)",
+    "vk": "https://vk.com/id7088503",
+    "blood": "0(I), Rh-",
+    "territory": "Москва",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Державин Илья Александрович",
+    "status": "Стремящийся",
+    "phone": "+7 (926) 258-03-36",
+    "address": "Истринский район д.Духанино (новое духанино) дом 41",
+    "dob": "12 марта 1984г.",
+    "relative_phone": "+7 916 237-25-26 сестра. Державина Мария Андреевна  +79773874091 Державина Анастасия Владимировна бывшая жена",
+    "vk": "https://vk.com/id60193740",
+    "blood": "",
+    "territory": "Москва",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Чиннов Денис Станиславович",
+    "status": "Member",
+    "phone": "+7 (968) 478 97 89",
+    "address": "Г.о. Истра, д. Глинки д. 11",
+    "dob": "13 мая 1980г.",
+    "relative_phone": "Дочь Чиннова Мария Денисовна  89690377302",
+    "vk": "https://vk.com/chinnov80",
+    "blood": "I+",
+    "territory": "Истра",
+    "chapter": "Москва"
+  },
+  {
+    "fio": "Коньков Сергей Олегович",
+    "status": "Офицер, Зам. Главы Отделения.",
+    "phone": "+7 (915) 038 82 84",
+    "address": "Московская область,  г. Химки, квартал Усково, дом 43.",
+    "dob": "29 апреля 1984г.",
+    "relative_phone": "Жена Кабанец Татьяна Сергеевна       +7 (977) 358 13 36                             Отец Коньков Олег Анатольевич        +7 (916) 069 23 15",
+    "vk": "Https://vk.com/id2779273",
+    "blood": "I+",
+    "territory": "Зеленоград/Химки",
+    "chapter": "Зеленоград"
+  },
+  {
+    "fio": "Папченко Денис Александрович",
+    "status": "Офицер, Глава Отделения.",
+    "phone": "+7 (969) 712 19 97",
+    "address": "Мос. Обл., Дмитровский район, посёлок Деденево",
+    "dob": "20 августа 1983г.",
+    "relative_phone": "жена Папченко Юлия Александровна  + 7 903 780 36 26",
+    "vk": "https://vk.com/id491210877",
+    "blood": "IV +",
+    "territory": "Зеленоград/Деденево",
+    "chapter": "Зеленоград"
+  },
+  {
+    "fio": "Мазников Алексей Евгеньевич",
+    "status": "Офицер,Казначей Отделения.",
+    "phone": "+7 (903) 292 9756",
+    "address": "Прописан г.Клин, ул. 50 лет Октября, д.29, кв.52 Проживаю г. Высоковск, ул. Большевистская, д.11, кв.23",
+    "dob": "13 декабря 1970 г.",
+    "relative_phone": "мама Мазникова Наталья Васильевна +7 903 519 48 64 сестра Барановская(Мазникова) Анастасия Евгеньевна + 7 905 702 53 92 Жена Киселёва Ирина Николаевна + 7 903 249 83 61 Работа д/ч 8 499 184 10 01, 8 499 184 10 92. факс 8 495 471 19 57",
+    "vk": "https://vk.com/id389870779",
+    "blood": "||| +",
+    "territory": "Зеленоград/Клин",
+    "chapter": "Зеленоград"
+  },
+  {
+    "fio": "Крупин Никита Евгеньевич",
+    "status": "Кандидат",
+    "phone": "+7 (999) 988 18 65",
+    "address": "Прописка Г. Зеленоград корп 903 кв 298.  Фактический г. Зеленоград корп 429кв1",
+    "dob": "21 июля 1992 г.",
+    "relative_phone": "Мать Крупина Надежда Юрьевна           8 (965) 194-98-03,  Отец Муха Евгений Владимирович     +7 964 700-87-40,",
+    "vk": "https://vk.com/id483756767",
+    "blood": "",
+    "territory": "Зеленоград/Зеленоград",
+    "chapter": "Зеленоград"
+  },
+  {
+    "fio": "Морозкин Роман Алексеевич",
+    "status": "Офицер, СЕКРЕТАРЬ Мотоклуба РРМК",
+    "phone": "+7 (909) 995 09 99",
+    "address": "г. Москва, Дмитровское шоссе, дом 70, кв. 342",
+    "dob": "09 октября 1986г.р.",
+    "relative_phone": "Мама Марина Николаевна                  +7 (903) 716 30 23                                       Тётя, Елена Николаевна                        +7 (916) 678 21 69",
+    "vk": "https://vk.com/romanmorozkin",
+    "blood": "III -",
+    "territory": "Зеленоград/Москва",
+    "chapter": "Зеленоград"
+  },
+  {
+    "fio": "Антонов Дмитрий  Александрович",
+    "status": "Member",
+    "phone": "+7 (903) 281-51-76",
+    "address": "М.о., Истринский р-н, СНТ «Хованское», ул. Рассвета, 151",
+    "dob": "21 февраля 1980г.",
+    "relative_phone": "Жена - Антонова Виктория Спартаковна +7 (915) 273-68-92",
+    "vk": "https://vk.com/id55821086",
+    "blood": "Не знает",
+    "territory": "Рождествено/Снегири",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Гамов Игорь Эдуардович",
+    "status": "Офицер Секретарь отделения",
+    "phone": "+7 (926) 766 0775",
+    "address": "МО, С. Рождествено, ул. Южная, д. 12, кв. 15 СНТ Колос, д. 37",
+    "dob": "15 марта 1995 г.",
+    "relative_phone": "+7 (926) 280 5855 Мать: Гамова Ольга Леонидовна",
+    "vk": "https://vk.com/igorreinforced",
+    "blood": "Не знает",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Гурин Кирилл Дмитриевич",
+    "status": "Кандидат и. о. казначея отд.",
+    "phone": "+ 7 (916) 331 0935",
+    "address": "Новые Сненири, Рождественский бульвр 5 - 98",
+    "dob": "27 апреля 1990 г.",
+    "relative_phone": "Тел мамы 89031378611, тел жены 89263327650",
+    "vk": "https://vk.com/id1324212",
+    "blood": "I +",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Кузин Николай Викторович",
+    "status": "Офицер Заместитель главы отделения Каптер КХ",
+    "phone": "+7 (964) 596-1717",
+    "address": "М.о., истринский район, с.Рождествено, ул.Сиреневый б-р,д.2, кв.15 Рождествено Советская 133б",
+    "dob": "28 апреля 1969 г.",
+    "relative_phone": "89647111881 супруга",
+    "vk": "https://vk.com/id225844965",
+    "blood": "I -",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Прескурел Андрей Владимирович",
+    "status": "Офицер, Дорожный капитан отделения",
+    "phone": "+7 (905) 589-03-48",
+    "address": "Истринский район, д. Глебово, ул. Полевая, дом 11",
+    "dob": "10 марта 1978 г.",
+    "relative_phone": "жена Прескурел Мариана Викторовна   +79067414880",
+    "vk": "https://vk.com/id694623154",
+    "blood": "A(||) Rh+",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Унгуряну Вячеслав Петрович",
+    "status": "Офицер Глава отделения",
+    "phone": "+7 (964) 776 6667",
+    "address": "Снегири, ленина 24,кв. 6 Истринский р-н, дер. Зеленково,СНТ Дубрава, дом 40",
+    "dob": "27 октября 1988 г.",
+    "relative_phone": "+7 (909) 996 8121 жена Ксения",
+    "vk": "https://vk.com/id41943556",
+    "blood": "II +",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Сергей Павлюков",
+    "status": "Стремящийся",
+    "phone": "",
+    "address": "",
+    "dob": "",
+    "relative_phone": "",
+    "vk": "https://vk.com/evgeni4_se",
+    "blood": "",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Олег Давлетшин",
+    "status": "Стремящийся",
+    "phone": "",
+    "address": "",
+    "dob": "",
+    "relative_phone": "",
+    "vk": "https://vk.com/id4884705",
+    "blood": "",
+    "territory": "Рождествено",
+    "chapter": "Рождествено"
+  },
+  {
+    "fio": "Попов Алексей Сергеевич",
+    "status": "Офицер. Глава отделения.",
+    "phone": "+7 (906) 089-63-70",
+    "address": "МО, г.о. Подольск, мкр. Климовск, ул. Серпуховская, д.4, кв.14",
+    "dob": "23 декабря 1983",
+    "relative_phone": "+7 (966) 381-05-00 (жена Галина)",
+    "vk": "https://vk.com/id164894793",
+    "blood": "А (II+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  },
+  {
+    "fio": "Шкарев Владимир Юрьевич",
+    "status": "Офицер ИО Сержант Безопастности.",
+    "phone": "+7 (905) 570-67-47",
+    "address": "М. О. Чеховский район с. Мещерское ул. Тихая д. 9",
+    "dob": "21 марта 1980",
+    "relative_phone": "+7 (967) 213-23-51 Жена Наталья Шкарева",
+    "vk": "https://vk.com/id491587853",
+    "blood": "А (I+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  },
+  {
+    "fio": "Зебницкий Дмитрий Александрович",
+    "status": "Стремящийся, ИО Секретарь.",
+    "phone": "+7 (929) 555-02-95",
+    "address": "Московская область, г. Подольск, д. Александровка, д. 14.",
+    "dob": "16 декабря 1974",
+    "relative_phone": "+7 (903) 511-28-27 (дочь)",
+    "vk": "https://vk.com/id302613190",
+    "blood": "А (II+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  },
+  {
+    "fio": "Михайлов Илья Владимирович",
+    "status": "Стремящийся, ИО Дорожного Капитана.",
+    "phone": "+7 (925) 276-77-80",
+    "address": "Московская область, г. Подольск, Парадный проезд, д. 4 кв. 99.",
+    "dob": "28 декабря 1977",
+    "relative_phone": "+7 (929) 682-76-63, Светлана (жена)",
+    "vk": "https://vk.com/id105891389",
+    "blood": "А (II+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  },
+  {
+    "fio": "Попов Сергей Сергеевич",
+    "status": "Стремящийся",
+    "phone": "+7 (906) 773-77-76",
+    "address": "Московская область, г. Подольск, п. Лесные Поляны, д. 18, кв. 10.",
+    "dob": "06 сентября1981",
+    "relative_phone": "+7 (903) 597-46-66 Ирина (жена)",
+    "vk": "https://vk.com/id750353739",
+    "blood": "А (II+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  },
+  {
+    "fio": "Руснак Мирослав Юрьевич",
+    "status": "Стремящийся, ИО Казначей.",
+    "phone": "+7 (926) 526-61-54",
+    "address": "Московская область, Раменский район, днп. Ромашково, ул. Ореховая, д. 12",
+    "dob": "02 февраль 1984",
+    "relative_phone": "+7 (925) 862-31-37 Валентина (жена)",
+    "vk": "https://vk.com/id167639401",
+    "blood": "А (II+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  },
+  {
+    "fio": "Степанов Алексей Сергеевич",
+    "status": "Стремящийся",
+    "phone": "+7 (977) 353-99-55",
+    "address": "Московская область, Чеховский район, с. Молоди, д. 28а.",
+    "dob": "26 июнь 1980",
+    "relative_phone": "+7 (906) 097-02-05 Инна (сестра)",
+    "vk": "https://vk.com/id1041727297",
+    "blood": "А (I+)",
+    "territory": "Лесные Поляны",
+    "chapter": "Лесные Поляны"
+  }
+];
+
+let currentRole = null, selectedRole = null, activeChapter = "all";
+
+function selectRole(el) {
+  document.querySelectorAll(".role-btn").forEach(b => b.classList.remove("selected"));
+  el.classList.add("selected");
+  selectedRole = el.dataset.role;
+  document.getElementById("login-error").textContent = "";
+}
+
+function doLogin() {
+  if (!selectedRole) { document.getElementById("login-error").textContent = "Выберите роль"; return; }
+  const pwd = document.getElementById("pwd-input").value;
+  if (pwd !== PASSWORDS[selectedRole]) {
+    document.getElementById("login-error").textContent = "Неверный пароль";
+    document.getElementById("pwd-input").value = "";
+    return;
+  }
+  currentRole = selectedRole;
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  const badge = document.getElementById("role-badge");
+  badge.textContent = ROLE_NAMES[currentRole];
+  badge.className = "role-badge badge-" + currentRole;
+  renderContacts();
+}
+
+function logout() {
+  currentRole = null; selectedRole = null;
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("app").style.display = "none";
+  document.getElementById("pwd-input").value = "";
+  document.getElementById("login-error").textContent = "";
+  document.querySelectorAll(".role-btn").forEach(b => b.classList.remove("selected"));
+  document.getElementById("search-input").value = "";
+  activeChapter = "all";
+  document.querySelectorAll(".filter-chip").forEach((c,i) => c.classList.toggle("active", i===0));
+}
+
+function setChapter(el) {
+  document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+  el.classList.add("active");
+  activeChapter = el.dataset.chapter;
+  renderContacts();
+}
+
+function getStatusDot(s) {
+  s = s.toLowerCase();
+  if (s.includes("офицер") || s.includes("президент")) return "dot-officer";
+  if (s.includes("member")) return "dot-member";
+  if (s.includes("кандидат")) return "dot-kand";
+  return "dot-strem";
+}
+
+function getAvatar(s) {
+  s = s.toLowerCase();
+  if (s.includes("президент")) return "👑";
+  if (s.includes("офицер")) return "⭐";
+  if (s.includes("member")) return "🏍";
+  if (s.includes("кандидат")) return "🔵";
+  return "🔰";
+}
+
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function infoRow(icon, label, value, locked) {
+  if (!value) return "";
+  if (locked) return `<div class="info-row locked-row"><div class="info-icon">${icon}</div><div class="info-content"><div class="info-label">${label}</div><div class="info-value">🔒 Нет доступа</div></div></div>`;
+  return `<div class="info-row"><div class="info-icon">${icon}</div><div class="info-content"><div class="info-label">${label}</div><div class="info-value">${esc(value)}</div></div></div>`;
+}
+
+function renderCard(c) {
+  const isMember = currentRole === "member";
+  const isKand = currentRole === "kand";
+  const isStrem = currentRole === "strem";
+  let rows = "";
+  rows += infoRow("📞", "Телефон", c.phone);
+  rows += infoRow("🏠", "Адрес", c.address, isStrem);
+  if (!isStrem && !c.address) {} // skip locked if no data
+  rows += infoRow("🎂", "Дата рождения", c.dob, !isMember);
+  rows += infoRow("👨‍👩‍👧", "Контакт родств.", c.relative_phone, !isMember);
+  if (c.vk) {
+    if (!isMember) {
+      rows += infoRow("💬", "ВКонтакте", c.vk, true);
+    } else {
+      const vkLink = c.vk.toLowerCase().startsWith("http") ? `<a href="${esc(c.vk)}" target="_blank" rel="noopener">${esc(c.vk)}</a>` : esc(c.vk);
+      rows += `<div class="info-row"><div class="info-icon">💬</div><div class="info-content"><div class="info-label">ВКонтакте</div><div class="info-value">${vkLink}</div></div></div>`;
+    }
+  }
+  rows += infoRow("🩸", "Группа крови", c.blood, !isMember);
+  return `<div class="contact-card">
+    <div class="card-header">
+      <div class="avatar">${getAvatar(c.status)}</div>
+      <div class="card-name-wrap">
+        <div class="card-name">${esc(c.fio)}</div>
+        <div class="card-status-line">${esc(c.status)}</div>
+        <div class="card-chapter">⬡ ${esc(c.chapter)}</div>
+      </div>
+      <div class="status-dot ${getStatusDot(c.status)}"></div>
+    </div>
+    <div class="card-body">${rows}</div>
+  </div>`;
+}
+
+function renderContacts() {
+  const query = (document.getElementById("search-input").value||"").trim().toLowerCase();
+  let filtered = CONTACTS;
+  if (activeChapter !== "all") filtered = filtered.filter(c => c.chapter === activeChapter);
+  if (query) filtered = filtered.filter(c => c.fio.toLowerCase().includes(query));
+  document.getElementById("count-badge").textContent = filtered.length + " контактов";
+  const grid = document.getElementById("contacts-grid");
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="no-results"><div class="nr-icon">🔍</div><p>Ничего не найдено</p></div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(renderCard).join("");
+}
+</script>
+</body>
+</html>
